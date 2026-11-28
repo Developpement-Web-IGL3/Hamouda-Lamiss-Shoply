@@ -1,0 +1,42 @@
+<section class="page container">
+  <header class="page-head">
+    <span class="eyebrow">Mes achats</span>
+    <h1>Mon panier</h1>
+  </header>
+
+  <div class="layout" *ngIf="orderService.panier().length; else panierVide">
+    <div class="cart-list">
+      <article class="cart-item" *ngFor="let item of orderService.panier()">
+        <a [routerLink]="['/products', item.product.id]" class="thumb"><img [src]="item.product.image" [alt]="item.product.name"></a>
+        <div class="item-info">
+          <h2><a [routerLink]="['/products', item.product.id]">{{ item.product.name }}</a></h2>
+          <p class="muted">Taille : {{ item.taille }}</p>
+          <p class="muted">{{ item.product.price | dt }} / unité</p>
+        </div>
+        <div class="qty" role="group" [attr.aria-label]="'Quantité de ' + item.product.name">
+          <button type="button" (click)="diminuer(item.product.id, item.taille, item.qte)" [disabled]="item.qte <= 1" aria-label="Diminuer">−</button>
+          <span>{{ item.qte }}</span>
+          <button type="button" (click)="augmenter(item.product.id, item.taille, item.qte)" [disabled]="item.qte >= maxQte" aria-label="Augmenter">+</button>
+        </div>
+        <strong class="line-total">{{ item.product.price * item.qte | dt }}</strong>
+        <button type="button" class="remove" (click)="retirer(item.product.id, item.taille, item.product.name)" [attr.aria-label]="'Retirer ' + item.product.name">Retirer</button>
+      </article>
+    </div>
+
+    <aside class="summary card">
+      <h2>Récapitulatif</h2>
+      <p class="row"><span>Articles</span><strong>{{ orderService.nombreArticles() }}</strong></p>
+      <p class="row total"><span>Total</span><strong>{{ orderService.total() | dt }}</strong></p>
+      <button type="button" class="btn btn-brand btn-block" (click)="commander()">Passer à la commande</button>
+      <a routerLink="/catalog" class="btn btn-ghost btn-block">Continuer mes achats</a>
+    </aside>
+  </div>
+
+  <ng-template #panierVide>
+    <div class="empty">
+      <h2>Votre panier est vide</h2>
+      <p>Ajoutez des produits pour les retrouver ici.</p>
+      <a routerLink="/catalog" class="btn">Découvrir le catalogue</a>
+    </div>
+  </ng-template>
+</section>

@@ -1,0 +1,99 @@
+<section class="page container">
+  <div class="card confirmation" *ngIf="confirmation() as conf; else etapePaiement">
+    <div class="check" aria-hidden="true">✓</div>
+    <h1>Merci pour votre commande !</h1>
+    <p>Numéro de commande : <strong>{{ conf.numero }}</strong></p>
+    <ul class="lines">
+      <li *ngFor="let item of conf.articles">
+        <span>{{ item.qte }} × {{ item.product.name }} <small class="muted">(taille {{ item.taille }})</small></span>
+        <strong>{{ item.product.price * item.qte | dt }}</strong>
+      </li>
+    </ul>
+    <p class="total">Total : {{ conf.total | dt }}</p>
+    <p class="muted">Livraison à : {{ conf.adresse }}<br>Paiement : {{ conf.mode === 'carte' ? 'carte bancaire (simulation)' : 'à la livraison' }}</p>
+    <div class="actions">
+      <a routerLink="/orders" class="btn">Suivre mes commandes</a>
+      <a routerLink="/catalog" class="btn btn-outline">Continuer mes achats</a>
+    </div>
+  </div>
+
+  <ng-template #etapePaiement>
+    <header class="page-head">
+      <span class="eyebrow">Dernière étape</span>
+      <h1>Finaliser ma commande</h1>
+    </header>
+
+    <div class="layout" *ngIf="orderService.panier().length">
+      <form class="card checkout-form" #f="ngForm" (ngSubmit)="valider()">
+        <h2>Livraison</h2>
+        <div class="field">
+          <label for="nom">Nom complet</label>
+          <input id="nom" name="nom" type="text" autocomplete="name" [(ngModel)]="nom" required #nomCtrl="ngModel">
+          <span class="field-error" *ngIf="nomCtrl.invalid && (nomCtrl.dirty || nomCtrl.touched)">Le nom est obligatoire</span>
+        </div>
+        <div class="field">
+          <label for="adresse">Adresse</label>
+          <input id="adresse" name="adresse" type="text" autocomplete="street-address" [(ngModel)]="adresse" required #adrCtrl="ngModel">
+          <span class="field-error" *ngIf="adrCtrl.invalid && (adrCtrl.dirty || adrCtrl.touched)">L'adresse est obligatoire</span>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ville">Ville</label>
+            <input id="ville" name="ville" type="text" autocomplete="address-level2" [(ngModel)]="ville" required #villeCtrl="ngModel">
+            <span class="field-error" *ngIf="villeCtrl.invalid && (villeCtrl.dirty || villeCtrl.touched)">La ville est obligatoire</span>
+          </div>
+          <div class="field">
+            <label for="telephone">Téléphone</label>
+            <input id="telephone" name="telephone" type="tel" autocomplete="tel" [(ngModel)]="telephone" required pattern="[0-9]{8}" placeholder="8 chiffres" #telCtrl="ngModel">
+            <span class="field-error" *ngIf="telCtrl.invalid && (telCtrl.dirty || telCtrl.touched)">
+              <ng-container *ngIf="telCtrl.errors?.['required']">Le téléphone est obligatoire</ng-container>
+              <ng-container *ngIf="telCtrl.errors?.['pattern']">Le numéro doit contenir 8 chiffres</ng-container>
+            </span>
+          </div>
+        </div>
+
+        <h2 class="sub">Paiement</h2>
+        <div class="pay-options" role="radiogroup" aria-label="Mode de paiement">
+          <label class="option" [class.on]="mode === 'livraison'"><input type="radio" name="mode" value="livraison" [(ngModel)]="mode"><span><strong>Paiement à la livraison</strong><small>Réglez en espèces à la réception</small></span></label>
+          <label class="option" [class.on]="mode === 'carte'"><input type="radio" name="mode" value="carte" [(ngModel)]="mode"><span><strong>Carte bancaire</strong><small>Simulation, aucune donnée enregistrée</small></span></label>
+        </div>
+
+        <ng-container *ngIf="mode === 'carte'">
+          <div class="field">
+            <label for="carte">Numéro de carte (simulation)</label>
+            <input id="carte" name="carte" type="text" inputmode="numeric" autocomplete="off" [(ngModel)]="carte" required pattern="[0-9]{16}" placeholder="16 chiffres" #carteCtrl="ngModel">
+            <span class="field-error" *ngIf="carteCtrl.invalid && (carteCtrl.dirty || carteCtrl.touched)">Le numéro doit contenir 16 chiffres</span>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="expiration">Expiration</label>
+              <input id="expiration" name="expiration" type="text" autocomplete="off" [(ngModel)]="expiration" required pattern="(0[1-9]|1[0-2])\/[0-9]{2}" placeholder="MM/AA" #expCtrl="ngModel">
+              <span class="field-error" *ngIf="expCtrl.invalid && (expCtrl.dirty || expCtrl.touched)">Format MM/AA</span>
+            </div>
+            <div class="field">
+              <label for="cvv">CVV</label>
+              <input id="cvv" name="cvv" type="password" inputmode="numeric" autocomplete="off" [(ngModel)]="cvv" required pattern="[0-9]{3,4}" placeholder="3 ou 4 chiffres" #cvvCtrl="ngModel">
+              <span class="field-error" *ngIf="cvvCtrl.invalid && (cvvCtrl.dirty || cvvCtrl.touched)">3 ou 4 chiffres</span>
+            </div>
+          </div>
+        </ng-container>
+
+        <button type="submit" class="btn btn-brand btn-block" [disabled]="f.invalid">Confirmer la commande ({{ orderService.total() | dt }})</button>
+      </form>
+
+      <aside class="card recap">
+        <h2>Récapitulatif</h2>
+        <div class="recap-item" *ngFor="let item of orderService.panier()">
+          <img [src]="item.product.image" [alt]="item.product.name">
+          <div>
+            <p class="produit">{{ item.product.name }}</p>
+            <small class="muted">Taille {{ item.taille }} · Qté {{ item.qte }}</small>
+          </div>
+          <strong>{{ item.product.price * item.qte | dt }}</strong>
+        </div>
+        <p class="total">Total : {{ orderService.total() | dt }}</p>
+        <a routerLink="/panier">Modifier mon panier</a>
+      </aside>
+    </div>
+  </ng-template>
+</section>

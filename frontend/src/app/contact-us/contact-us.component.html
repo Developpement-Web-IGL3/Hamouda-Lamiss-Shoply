@@ -1,0 +1,31 @@
+<section class="page container">
+  <header class="page-head center">
+    <span class="eyebrow">Support</span>
+    <h1>Contactez-nous</h1>
+    <p>Une question ? Notre équipe est là pour vous aider.</p>
+  </header>
+
+  <form class="form-card wide" #f="ngForm" (ngSubmit)="save(f)">
+    <p class="alert alert-success" role="status" *ngIf="sent()">Merci ! Votre message a bien été envoyé. Nous vous répondrons rapidement.</p>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="nom">Nom</label>
+        <input id="nom" [(ngModel)]="nom" name="nom" type="text" autocomplete="name" required>
+      </div>
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input id="email" [(ngModel)]="email" name="email" type="email" autocomplete="email" required email>
+      </div>
+    </div>
+    <div class="field">
+      <label for="sujet">Sujet</label>
+      <input id="sujet" [(ngModel)]="sujet" name="sujet" type="text" required>
+    </div>
+    <div class="field">
+      <label for="message">Message</label>
+      <textarea id="message" [(ngModel)]="message" name="message" placeholder="Écrivez votre message ici…" rows="5" required></textarea>
+    </div>
+    <button type="submit" class="btn btn-block" [disabled]="f.invalid">Envoyer le message</button>
+  </form>
+</section>

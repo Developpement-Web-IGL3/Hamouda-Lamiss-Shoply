@@ -1,0 +1,69 @@
+<section class="page container">
+  <form class="form-card wide" #f="ngForm" (ngSubmit)="save()">
+    <h1>Créer un compte</h1>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="nom">Nom</label>
+        <input id="nom" [(ngModel)]="nom" type="text" name="nom" autocomplete="family-name" required #nomCtrl="ngModel">
+        <span class="field-error" *ngIf="nomCtrl.invalid && (nomCtrl.dirty || nomCtrl.touched)">Le nom est obligatoire</span>
+      </div>
+      <div class="field">
+        <label for="prenom">Prénom</label>
+        <input id="prenom" [(ngModel)]="prenom" type="text" name="prenom" autocomplete="given-name" required #prenomCtrl="ngModel">
+        <span class="field-error" *ngIf="prenomCtrl.invalid && (prenomCtrl.dirty || prenomCtrl.touched)">Le prénom est obligatoire</span>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="age">Âge</label>
+        <input id="age" [(ngModel)]="age" type="number" name="age" required min="18" max="99" #ageCtrl="ngModel">
+        <span class="field-error" *ngIf="ageCtrl.invalid && (ageCtrl.dirty || ageCtrl.touched)">
+          <ng-container *ngIf="ageCtrl.errors?.['required']">L'âge est obligatoire</ng-container>
+          <ng-container *ngIf="ageCtrl.errors?.['min'] || ageCtrl.errors?.['max']">L'âge doit être entre 18 et 99</ng-container>
+        </span>
+      </div>
+      <div class="field">
+        <label for="telephone">Téléphone</label>
+        <input id="telephone" [(ngModel)]="telephone" type="tel" name="telephone" autocomplete="tel" required pattern="[0-9]{8}" placeholder="8 chiffres" #telCtrl="ngModel">
+        <span class="field-error" *ngIf="telCtrl.invalid && (telCtrl.dirty || telCtrl.touched)">
+          <ng-container *ngIf="telCtrl.errors?.['required']">Le téléphone est obligatoire</ng-container>
+          <ng-container *ngIf="telCtrl.errors?.['pattern']">Le numéro doit contenir 8 chiffres</ng-container>
+        </span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="email">E-mail</label>
+      <input id="email" [(ngModel)]="email" type="email" name="email" autocomplete="email" placeholder="exemple@gmail.com" required email #emailCtrl="ngModel">
+      <span class="field-error" *ngIf="emailCtrl.invalid && (emailCtrl.dirty || emailCtrl.touched)">
+        <ng-container *ngIf="emailCtrl.errors?.['required']">L'e-mail est obligatoire</ng-container>
+        <ng-container *ngIf="emailCtrl.errors?.['email']">Format d'e-mail invalide</ng-container>
+      </span>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" [(ngModel)]="password" type="password" name="password" autocomplete="new-password" required minlength="6" #passCtrl="ngModel">
+        <span class="field-error" *ngIf="passCtrl.invalid && (passCtrl.dirty || passCtrl.touched)">6 caractères minimum</span>
+      </div>
+      <div class="field">
+        <label for="confirm">Confirmer</label>
+        <input id="confirm" [(ngModel)]="confirmepassword" type="password" name="confirmepassword" autocomplete="new-password" required #confCtrl="ngModel">
+        <span class="field-error" *ngIf="confCtrl.touched && confirmepassword !== password">Les mots de passe ne correspondent pas</span>
+      </div>
+    </div>
+
+    <label class="check">
+      <input type="checkbox" [(ngModel)]="accepter" name="accepter" required #accCtrl="ngModel">
+      <span>J'ai lu et j'accepte toutes les conditions</span>
+    </label>
+    <span class="field-error" *ngIf="accCtrl.invalid && accCtrl.touched">Vous devez accepter les conditions</span>
+
+    <p class="alert" [class.alert-error]="!success" [class.alert-success]="success" role="alert" *ngIf="message">{{ message }}</p>
+    <button type="submit" class="btn btn-block" [disabled]="f.invalid || password !== confirmepassword || busy">{{ busy ? 'Création…' : "S'inscrire" }}</button>
+    <p class="form-foot">Déjà un compte ? <a routerLink="/login">Se connecter</a></p>
+  </form>
+</section>

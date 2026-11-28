@@ -1,0 +1,22 @@
+<section class="page container">
+  <header class="page-head head-row">
+    <div>
+      <span class="eyebrow">Ma sélection</span>
+      <h1>Mes favoris</h1>
+      <p>Retrouvez les articles que vous avez sauvegardés.</p>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" *ngIf="favorites.count() > 0" (click)="favorites.clear()">Tout retirer</button>
+  </header>
+
+  <div class="grid-products" *ngIf="favorites.products().length; else empty">
+    <app-product-card *ngFor="let p of favorites.products()" [product]="p"></app-product-card>
+  </div>
+
+  <ng-template #empty>
+    <div class="empty">
+      <h2>Aucun favori pour le moment</h2>
+      <p>Touchez le cœur d'un produit pour le retrouver ici.</p>
+      <a routerLink="/catalog" class="btn">Découvrir les produits</a>
+    </div>
+  </ng-template>
+</section>

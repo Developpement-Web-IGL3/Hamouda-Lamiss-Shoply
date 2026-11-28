@@ -1,0 +1,20 @@
+:host { display: block; height: 100%; }
+.pcard { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); transition: transform .25s, box-shadow .25s; }
+.pcard:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+.media { position: relative; display: block; aspect-ratio: 1 / 1; background: var(--surface-2); overflow: hidden; }
+.media img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.pcard:hover .media img { transform: scale(1.04); }
+.media .badge { position: absolute; left: 12px; top: 12px; background: rgba(255,255,255,.92); }
+.fav { position: absolute; right: 12px; top: 12px; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255,255,255,.95); color: var(--ink); box-shadow: var(--shadow-sm); cursor: pointer; transition: transform .15s, color .2s; }
+.fav:hover { transform: scale(1.08); }
+.fav svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.fav.on { color: #d64560; }
+.fav.on svg { fill: currentColor; }
+.body { display: flex; flex-direction: column; flex: 1; gap: 4px; padding: 16px; }
+.shop { font-size: .78rem; font-weight: 600; color: var(--muted); }
+h3 { margin: 0; font-size: 1.02rem; }
+h3 a { color: var(--ink); }
+h3 a:hover { color: var(--brand-ink); text-decoration: none; }
+.desc { margin: 0; flex: 1; color: var(--muted); font-size: .88rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.price { font-size: 1.1rem; }
