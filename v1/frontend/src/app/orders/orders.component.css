@@ -1,9 +1,0 @@
-.list { display: grid; gap: 18px; }
-.order > header, .item, footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-.order > header { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.order > header div { display: flex; flex-direction: column; }
-.item { padding: 12px 0; border-bottom: 1px solid var(--line); }
-.item img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
-.item span { flex: 1; }
-footer { flex-wrap: wrap; padding-top: 14px; }
-.foot-right { display: flex; align-items: center; gap: 16px; margin-left: auto; }

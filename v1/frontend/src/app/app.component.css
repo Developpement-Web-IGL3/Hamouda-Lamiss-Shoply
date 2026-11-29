@@ -1,7 +1,0 @@
-:host { display: flex; flex-direction: column; min-height: 100vh; }
-.app-main { flex: 1; outline: none; }
-.skip-link {
-  position: absolute; left: 12px; top: -60px; z-index: 300; padding: 10px 16px;
-  background: var(--ink); color: #fff; border-radius: 8px; transition: top .2s;
-}
-.skip-link:focus { top: 12px; }
