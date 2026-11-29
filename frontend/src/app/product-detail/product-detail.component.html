@@ -52,7 +52,7 @@
 </section>
 
 <ng-template #missing>
-  <section class="page container">
+  <section class="page container" *ngIf="loaded()">
     <div class="empty">
       <h2>Produit introuvable</h2>
       <p>Ce produit n'existe pas ou n'est plus disponible.</p>

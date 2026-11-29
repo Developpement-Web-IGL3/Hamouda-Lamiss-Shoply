@@ -1,0 +1,8 @@
+flowchart TD
+  R[Routes Angular] --> PUB[Publiques<br/>home-page · catalog · shops · shops/:id<br/>products/:id · favorites · panier · contact-us]
+  R --> AUTH[authGuard<br/>profile · orders · paiement]
+  R --> ADM[adminGuard<br/>admin]
+  R --> L[login · register]
+  R --> NF[** NotFound]
+  AUTH -. non connecté .-> L
+  ADM -. pas admin .-> PUB

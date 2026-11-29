@@ -23,7 +23,7 @@
 </section>
 
 <ng-template #notFound>
-  <section class="page container">
+  <section class="page container" *ngIf="loaded()">
     <div class="empty">
       <h2>Boutique introuvable</h2>
       <p>Cette boutique n'existe pas ou n'est plus disponible.</p>

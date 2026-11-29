@@ -1,8 +1,8 @@
-import { NgModule } from '@angular/core';
+import { APP_INITIALIZER, NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { HttpClientModule } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ProductEditorComponent } from './product-editor/product-editor.component';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
@@ -27,6 +27,8 @@ import { ProductCardComponent } from './product-card/product-card.component';
 import { ToastComponent } from './toast/toast.component';
 import { DtPipe } from './dt.pipe';
 import { ImgFallbackDirective } from './img-fallback.directive';
+import { AuthService } from './auth.service';
+import { authInterceptor, errorInterceptor } from './interceptors';
 
 @NgModule({
   declarations: [
@@ -54,8 +56,12 @@ import { ImgFallbackDirective } from './img-fallback.directive';
     ImgFallbackDirective,
     ProductEditorComponent
   ],
-  imports: [BrowserModule, AppRoutingModule, FormsModule, ReactiveFormsModule, HttpClientModule, CommonModule],
-  providers: [],
+  imports: [BrowserModule, AppRoutingModule, FormsModule, ReactiveFormsModule, CommonModule],
+  providers: [
+    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    // Au démarrage, relit le profil depuis l'API si une session existe (sans bloquer l'affichage).
+    { provide: APP_INITIALIZER, multi: true, deps: [AuthService], useFactory: (auth: AuthService) => () => auth.refresh() }
+  ],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

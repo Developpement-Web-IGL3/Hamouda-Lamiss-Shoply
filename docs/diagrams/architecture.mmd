@@ -1,0 +1,11 @@
+flowchart LR
+  U([Navigateur]) -->|HTTP :4200| N
+  subgraph F[Conteneur frontend]
+    N[Nginx<br/>fichiers Angular compilés]
+  end
+  N -->|/api, /swagger<br/>proxy inverse| A
+  subgraph B[Conteneur api]
+    A[API REST Node.js<br/>JWT + validation + OpenAPI]
+  end
+  A --> D[(SQLite<br/>volume api-data)]
+  U -. direct :5000 .-> A

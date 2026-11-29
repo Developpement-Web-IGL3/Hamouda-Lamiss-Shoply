@@ -1,0 +1,4 @@
+.wide { width: min(100%, 560px); }
+.check { margin: 4px 0 10px; }
+.alert { margin: 14px 0; }
+.form-card button.btn { margin-top: 14px; }

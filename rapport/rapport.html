@@ -1,0 +1,188 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rapport – Shoply</title>
+<style>
+@page { size: A4; margin: 22mm 20mm; }
+body { font: 11pt/1.55 "DejaVu Sans", "Liberation Sans", Arial, sans-serif; color: #1f1b18; }
+h1 { font-size: 20pt; color: #b4532f; border-bottom: 2px solid #d97757; padding-bottom: 6px; margin-top: 0; page-break-before: always; }
+h2 { font-size: 14pt; color: #1f1b18; margin-top: 22px; } h3 { font-size: 11.5pt; color: #b4532f; }
+.cover { height: 235mm; display: flex; flex-direction: column; justify-content: center; }
+.cover h1 { border: 0; font-size: 34pt; page-break-before: avoid; margin: 0; }
+.cover .sub { font-size: 15pt; color: #6b6159; margin: 8px 0 40px; }
+.cover table td { padding: 3px 18px 3px 0; } 
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 9.5pt; page-break-inside: avoid; }
+th, td { border: 1px solid #ebe3dc; padding: 5px 8px; text-align: left; vertical-align: top; } th { background: #fbece5; }
+code, pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8.8pt; } code { background: #f6f0eb; padding: 1px 4px; border-radius: 3px; }
+pre { background: #f6f0eb; padding: 9px 11px; border-radius: 6px; white-space: pre-wrap; page-break-inside: avoid; }
+img { max-width: 100%; display: block; margin: 10px auto; } img.tall { max-height: 150mm; }
+.note { border-left: 4px solid #d97757; background: #fbece5; padding: 8px 12px; margin: 10px 0; page-break-inside: avoid; }
+figcaption { text-align: center; font-size: 9pt; color: #6b6159; }
+.toc li { margin: 3px 0; } 
+</style></head><body>
+
+<div class="cover">
+  <div style="color:#6b6159">Projet Angular – Rapport final</div>
+  <h1>Shoply</h1>
+  <div class="sub">Place de marché de mode multi-boutiques<br>Angular 17 · API REST Node.js · Swagger UI · Docker</div>
+  <table>
+    <tr><td><b>Étudiant(e)</b></td><td>[Prénom Nom]</td></tr>
+    <tr><td><b>Dépôt GitHub</b></td><td>Angluar-ICE4 / nom-prenom-projet-angular</td></tr>
+    <tr><td><b>Année universitaire</b></td><td>2026 – 2027</td></tr>
+  </table>
+</div>
+
+<h1 style="page-break-before:always">Sommaire</h1>
+<ol class="toc">
+<li>Introduction</li><li>Analyse des besoins</li><li>Conception</li><li>Réalisation du frontend Angular</li>
+<li>Réalisation de l'API REST et de Swagger UI</li><li>Sécurité</li><li>Conteneurisation avec Docker</li>
+<li>Tests et qualité</li><li>Gestion de projet et Git</li><li>Choix techniques justifiés et difficultés</li><li>Limites et perspectives</li><li>Conclusion</li><li>Annexe : endpoints de l'API</li>
+</ol>
+
+<h1>1. Introduction</h1>
+<p><b>Shoply</b> est une application web de commerce électronique multi-boutiques : plusieurs boutiques tunisoises proposent des vêtements, des chaussures et des accessoires ; les clients parcourent le catalogue, remplissent un panier et des favoris, puis commandent ; un administrateur gère l'ensemble.</p>
+<p>Le projet couvre toute la chaîne demandée : analyse des besoins, conception, développement d'un frontend Angular, d'une API REST documentée avec OpenAPI/Swagger UI, conteneurisation Docker (<code>docker compose up --build</code>) et organisation GitHub.</p>
+<p>Le frontend a d'abord été conçu avec des données locales (<code>localStorage</code>) ; l'étape décisive du projet a été de le <b>brancher sur une vraie API</b> avec authentification et rôles vérifiés côté serveur, ce qui est le point central de ce rapport.</p>
+
+<h1>2. Analyse des besoins</h1>
+<h2>2.1 Acteurs</h2>
+<table><tr><th>Acteur</th><th>Droits</th></tr>
+<tr><td>Visiteur</td><td>Parcourir accueil, boutiques, catalogue, fiches ; panier et favoris ; inscription / connexion</td></tr>
+<tr><td>Client</td><td>Visiteur + commander, suivre et annuler ses commandes, gérer son profil</td></tr>
+<tr><td>Administrateur</td><td>Client + CRUD boutiques et produits, statut de toutes les commandes, tableau de bord</td></tr></table>
+<h2>2.2 Exigences fonctionnelles principales</h2>
+<ul><li>Catalogue avec recherche, tri et filtres (catégorie, boutique).</li>
+<li>Fiche produit : taille, quantité (1 à 10), produits similaires.</li>
+<li>Panier à lignes fusionnées, total en direct ; favoris avec compteur.</li>
+<li>Compte : inscription, connexion, profil, changement de mot de passe.</li>
+<li>Commande avec adresse, numéro <code>CMD-…</code>, suivi et annulation tant qu'elle est « Confirmée ».</li>
+<li>Administration : tableau de bord, CRUD, activation/désactivation d'une boutique (ses produits disparaissent chez les clients).</li></ul>
+<h2>2.3 Exigences non fonctionnelles</h2>
+<p>Sécurité (JWT, hachage, rôles côté serveur), documentation OpenAPI complète, déploiement en une commande sans secret dans le dépôt, accessibilité de base, interface responsive.</p>
+
+<h1>3. Conception</h1>
+<h2>3.1 Architecture</h2>
+<p>Trois briques : un conteneur <b>frontend</b> (Nginx servant l'application compilée et relayant <code>/api</code> et <code>/swagger</code>), un conteneur <b>api</b> (Node.js) et une base <b>SQLite</b> stockée dans un volume Docker. Le navigateur ne dialogue qu'avec une origine, ce qui supprime les problèmes de CORS en production.</p>
+<figure><img src="../docs/img/architecture.png"><figcaption>Figure 1 – Architecture de déploiement</figcaption></figure>
+<h2>3.2 Modèle de données</h2>
+<figure><img class="tall" src="../docs/img/erd.png"><figcaption>Figure 2 – Modèle de données</figcaption></figure>
+<p>Deux choix importants : les identifiants sont <code>AUTOINCREMENT</code> (un identifiant supprimé n'est jamais réutilisé, ce qui garde paniers et favoris cohérents), et une commande conserve une <b>copie figée</b> des produits (nom, prix) afin que l'historique reste exact après modification ou suppression d'un produit.</p>
+<h2>3.3 Navigation</h2>
+<figure><img src="../docs/img/routes.png"><figcaption>Figure 3 – Routes et protections</figcaption></figure>
+
+<h1>4. Réalisation du frontend Angular</h1>
+<h2>4.1 Principes obligatoires</h2>
+<table><tr><th>Principe</th><th>Réalisation</th></tr>
+<tr><td>Composants, @Input/@Output</td><td><code>ProductCardComponent</code> réutilisé sur 5 pages (<code>@Input product</code>, <code>showShop</code>) ; <code>ProductEditorComponent</code> (<code>@Input product, shops, categories</code> ; <code>@Output save, cancel</code>) pour créer et modifier</td></tr>
+<tr><td>Directives et pipes</td><td><code>*ngIf</code>, <code>*ngFor</code> ; directive <code>ImgFallbackDirective</code> (image de secours) ; pipe personnalisé <code>dt</code> : <code>{{ 1250 | dt }}</code> → « 1 250 DT »</td></tr>
+<tr><td>Services et DI</td><td>Logique métier et accès aux données dans des services <code>providedIn: 'root'</code> injectés avec <code>inject()</code> ou le constructeur</td></tr>
+<tr><td>Routage</td><td><code>shops/:id</code>, <code>products/:id</code>, paramètres de requête du catalogue, page 404, redirection après connexion (<code>returnUrl</code>)</td></tr>
+<tr><td>Formulaires réactifs</td><td><code>FormBuilder</code> dans <code>ProductEditorComponent</code> avec <code>Validators</code> et le validateur personnalisé <code>imageUrlValidator</code></td></tr>
+<tr><td>HttpClient (CRUD)</td><td><code>ProductApiService</code>, <code>ShopApiService</code>, <code>OrderApiService</code>, requêtes d'authentification dans <code>AuthService</code></td></tr>
+<tr><td>État par Signals</td><td><code>signal</code> privés dans les services, <code>computed</code> pour les données dérivées</td></tr>
+<tr><td>Tests</td><td>21 fichiers de tests Jasmine/Karma</td></tr></table>
+
+<h2>4.2 Gestion d'état avec les Signals</h2>
+<p>Chaque service garde un signal privé et l'expose en lecture seule. Les vues et les autres services s'abonnent <i>implicitement</i> en lisant les <code>computed</code> :</p>
+<pre>readonly catalog = computed(() =&gt;
+  this.store().filter(p =&gt; this.shops.getById(p.shopId ?? -1)?.actif !== false));
+
+add(product: Omit&lt;Iproduct, 'id'&gt;): Observable&lt;Iproduct&gt; {
+  return this.api.create(product).pipe(
+    tap(created =&gt; this.store.update(list =&gt; [...list, created])));
+}</pre>
+<p>Le panier (<code>OrderService.panier</code>) ne copie pas les produits : il mémorise <code>productId / taille / qte</code> et se « résout » à chaque lecture dans <code>catalog</code>. Supprimer un produit ou désactiver une boutique met donc à jour catalogue, panier, favoris et compteurs de l'en-tête sans aucun code supplémentaire. Les écritures ne modifient l'état qu'<b>après</b> la réponse positive du serveur : l'interface ne ment jamais.</p>
+
+<h2>4.3 Guards et interceptors (bonus)</h2>
+<ul><li><code>authGuard</code> redirige vers <code>/login?returnUrl=…</code> ; <code>adminGuard</code> réserve <code>/admin</code> aux administrateurs.</li>
+<li><code>authInterceptor</code> ajoute <code>Authorization: Bearer &lt;jeton&gt;</code> aux seules requêtes de l'API.</li>
+<li><code>errorInterceptor</code> centralise : 401 sur route protégée → déconnexion + retour au login ; réseau coupé / 5xx → notification unique ; erreurs « métier » (400, 404, 409) laissées au composant, qui affiche le message du serveur grâce à <code>apiMessage()</code>.</li></ul>
+<div class="note">Les guards améliorent l'expérience mais ne sont <b>pas</b> une sécurité : le contrôle réel des rôles est fait par l'API.</div>
+
+<h1>5. Réalisation de l'API REST et de Swagger UI</h1>
+<h2>5.1 Structure</h2>
+<table><tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>http.js</code></td><td>Routeur avec contrôle d'accès déclaratif (<code>auth: false | 'user' | 'admin'</code>), lecture JSON bornée, <code>HttpError</code></td></tr>
+<tr><td><code>security.js</code></td><td>scrypt + sel, JWT HS256</td></tr>
+<tr><td><code>validators.js</code></td><td>Validation par champ, erreurs <code>{ field, message }</code></td></tr>
+<tr><td><code>db.js</code>, <code>seed-data.js</code></td><td>Schéma SQLite, jeu de données initial (5 boutiques, 15 produits, compte admin)</td></tr>
+<tr><td><code>routes/*.js</code></td><td>auth, boutiques, produits, commandes</td></tr>
+<tr><td><code>openapi.js</code>, <code>swagger.js</code></td><td>Spécification OpenAPI 3.0.3 et page Swagger UI</td></tr></table>
+<h2>5.2 Deux entités en CRUD complet, plus commandes</h2>
+<p>Boutiques et produits offrent <code>GET</code> (liste, détail, filtres), <code>POST</code>, <code>PUT</code> (mise à jour partielle) et <code>DELETE</code>. Les règles métier sont portées par le serveur : une boutique non vide ne se supprime pas (409), un produit doit référencer une boutique existante, les tailles par défaut sont <code>["Unique"]</code>.</p>
+<h2>5.3 Commandes</h2>
+<figure><img src="../docs/img/sequence-commande.png"><figcaption>Figure 4 – Création d'une commande</figcaption></figure>
+<p>Le client n'envoie que <code>productId</code>, <code>taille</code> et <code>qte</code>. Le serveur vérifie l'existence du produit, la taille, la quantité (1 à 10) et l'état de la boutique, lit le prix en base et calcule le total. Un client ne voit que ses commandes (404 sur celles d'autrui) et peut seulement annuler une commande « Confirmée » ; l'administrateur voit tout et change les statuts.</p>
+<h2>5.4 Documentation Swagger UI</h2>
+<p>La spécification est servie sur <code>/openapi.json</code> et affichée sur <code>/swagger</code> (alias <code>/api-docs</code>). Chaque opération porte un résumé, une description, ses paramètres, son corps de requête avec exemples et tous ses codes de réponse ; le schéma de sécurité <i>bearerAuth</i> active le bouton <b>Authorize</b>. Un test automatique parcourt toute la spécification et échoue si une opération n'a pas de description, de réponse ou (pour POST/PUT/PATCH) de corps de requête : la documentation ne peut donc pas être oubliée.</p>
+
+<h1>6. Sécurité</h1>
+<table><tr><th>Menace</th><th>Parade</th></tr>
+<tr><td>Vol de mots de passe</td><td>scrypt avec sel aléatoire par utilisateur ; aucun mot de passe ni empreinte renvoyés</td></tr>
+<tr><td>Jeton falsifié ou périmé</td><td>HMAC-SHA256 comparé en temps constant, expiration 8 h, utilisateur relu en base (un compte supprimé perd immédiatement l'accès)</td></tr>
+<tr><td>Élévation de privilège</td><td>Rôle contrôlé par le routeur côté serveur, jamais fourni par le client</td></tr>
+<tr><td>Prix manipulés</td><td>Total recalculé par le serveur</td></tr>
+<tr><td>Injection SQL</td><td>Requêtes préparées exclusivement</td></tr>
+<tr><td>Force brute</td><td>Blocage de 15 minutes après 10 échecs (IP + e-mail)</td></tr>
+<tr><td>Entrées abusives</td><td>Validation de chaque champ, corps limité à 100 Ko</td></tr>
+<tr><td>Secrets dans le dépôt</td><td><code>.env</code> ignoré ; secret JWT aléatoire généré s'il n'est pas fourni</td></tr></table>
+<p>La version initiale du frontend hachait les mots de passe dans le navigateur : c'était une démonstration, insuffisante car l'empreinte devient elle-même le secret et le rôle admin pouvait être modifié dans <code>localStorage</code>. Ces deux points sont désormais traités côté serveur.</p>
+
+<h1>7. Conteneurisation avec Docker</h1>
+<ul><li><b>Frontend</b> : Dockerfile multi-étapes. Étape 1 <code>node:22-alpine</code> compile (<code>ng build --configuration production</code>) ; étape 2 <code>nginx:1.27-alpine</code> ne garde que les fichiers statiques et la configuration (repli SPA, cache long des fichiers hachés, proxy inverse).</li>
+<li><b>API</b> : <code>node:22-alpine</code>, dépendances de production seulement, exécution avec l'utilisateur non privilégié <code>node</code>, <code>HEALTHCHECK</code> sur <code>/api/health</code>.</li>
+<li><b>docker-compose.yml</b> : services <code>api</code> et <code>frontend</code>, volume nommé <code>api-data</code> pour la base, <code>depends_on</code> avec <code>service_healthy</code> pour que Nginx ne démarre qu'après l'API.</li>
+<li><b>.env.example</b> versionné, <b>.env</b> ignoré ; toutes les variables ont une valeur par défaut, donc <code>docker compose up --build</code> fonctionne sur une machine vierge.</li></ul>
+<p>Choix de SQLite via le module natif <code>node:sqlite</code> : aucune compilation native dans l'image, pas de conteneur de base supplémentaire, persistance par volume.</p>
+
+<h1>8. Tests et qualité</h1>
+<h2>8.1 API : 33 tests d'intégration</h2>
+<p>Exécutés avec <code>node:test</code> contre un vrai serveur HTTP et une base en mémoire : hachage et JWT (falsification, expiration), inscription / connexion / blocage après échecs, CRUD complet des boutiques et produits, droits par rôle (401 / 403 / 404), calcul des totaux, validation des tailles et quantités, historique conservé après suppression d'un produit, JSON invalide (400), corps trop gros (413), complétude de la documentation OpenAPI.</p>
+<pre>cd backend &amp;&amp; npm test      # tests 33 · réussis 33 · échecs 0</pre>
+<h2>8.2 Frontend : 21 fichiers de tests</h2>
+<p>Services (<code>AuthService</code>, <code>ProductService</code>, <code>ShopService</code>, panier, favoris, historique de commandes) testés avec <code>HttpTestingController</code> : on vérifie la méthode, l'URL, le corps et l'effet sur les signaux, y compris les cas d'erreur (l'état reste inchangé si le serveur refuse). Composants (formulaire réactif <code>ProductEditorComponent</code>, pages), pipe <code>dt</code>, validateur personnalisé et intercepteurs sont également couverts.</p>
+<div class="note"><b>Transparence</b> : les tests du backend ont été exécutés et passent. Les tests Karma du frontend et le build Docker doivent être lancés sur votre machine (<code>npm run test:ci</code> et <code>docker compose up --build</code>) ; je n'ai pas pu les exécuter dans l'environnement où le code a été préparé.</div>
+
+<h1>9. Gestion de projet et Git</h1>
+<ul><li>Dépôt <code>nom-prenom-projet-angular</code> dans l'organisation du cours, structure imposée (<code>frontend/</code>, <code>backend/</code>, <code>docs/</code>, <code>rapport/</code>, <code>presentation/</code>).</li>
+<li>Une branche par fonctionnalité, Pull Requests, messages de commit <code>type(portée): résumé</code> (voir <code>docs/git-workflow.md</code>).</li>
+<li>Kanban GitHub Projects « Suivi du projet - Shoply » avec les cinq colonnes demandées ; 19 issues (cahier des charges, maquettes, conception, développement, tests, conteneurisation, rapport, soutenance) créées par <code>docs/scripts/create-issues.sh</code>.</li></ul>
+<p>[À compléter : captures du tableau Kanban et de l'historique des Pull Requests.]</p>
+
+<h1>10. Choix techniques justifiés et difficultés</h1>
+<table><tr><th>Choix</th><th>Justification</th></tr>
+<tr><td>API sans framework</td><td>Une seule dépendance, code court et entièrement testable ; le routeur déclare l'accès de chaque route, ce qui rend les oublis d'autorisation visibles</td></tr>
+<tr><td>SQLite</td><td>Zéro configuration, persistance par volume ; la couche d'accès est isolée pour migrer vers PostgreSQL</td></tr>
+<tr><td>Signals plutôt que NgRx</td><td>Besoin d'état modéré ; <code>signal</code>/<code>computed</code> suffisent, avec moins de code et une meilleure lisibilité</td></tr>
+<tr><td>Écritures « serveur d'abord »</td><td>L'état local n'est modifié qu'après succès : pas d'incohérence entre l'écran et la base</td></tr>
+<tr><td>Prix recalculés côté serveur</td><td>Le client n'est pas digne de confiance</td></tr>
+<tr><td>Copie des produits dans la commande</td><td>Historique exact même si le catalogue change</td></tr>
+<tr><td>Nginx en proxy inverse</td><td>Une seule origine : pas de CORS, URL identiques en développement (<code>proxy.conf.json</code>) et en production</td></tr></table>
+<h3>Difficultés rencontrées</h3>
+<ul><li><b>Migration localStorage → API</b> sans casser les composants : les services ont conservé leurs lectures synchrones (signaux) ; seules les écritures sont devenues des <code>Observable</code>.</li>
+<li><b>Chargement asynchrone</b> : une page produit ouverte directement affichait brièvement « introuvable ». Un signal <code>loaded</code> n'affiche l'erreur qu'après la première réponse de l'API.</li>
+<li><b>Dépendance circulaire</b> intercepteur ↔ <code>AuthService</code> : le rafraîchissement du profil est lancé par un <code>APP_INITIALIZER</code> et non dans le constructeur.</li>
+<li><b>Mauvais mot de passe actuel</b> : l'API renvoie 400 (et non 401) pour ne pas déclencher la déconnexion automatique de l'intercepteur.</li></ul>
+
+<h1>11. Limites et perspectives</h1>
+<ul><li>Paiement simulé ; intégration d'un prestataire (Stripe, Paymee…).</li>
+<li>Panier et favoris liés au navigateur : à rattacher au compte via l'API.</li>
+<li>Jeton stocké dans <code>localStorage</code> : un cookie <code>HttpOnly</code> réduirait l'exposition aux attaques XSS.</li>
+<li>Gestion des stocks, pagination, avis clients, e-mails de confirmation.</li>
+<li>Pipeline CI (tests + build Docker à chaque Pull Request).</li></ul>
+
+<h1>12. Conclusion</h1>
+<p>Shoply passe d'une interface autonome à une application complète à trois couches : un frontend Angular structuré en composants, services et signaux, une API REST sécurisée et entièrement documentée, et un déploiement reproductible en une commande. Le travail le plus formateur a été de déplacer la confiance du navigateur vers le serveur : authentification, rôles, prix et règles métier y sont désormais garantis.</p>
+
+<h1>Annexe : endpoints de l'API</h1>
+<table><tr><th>Méthode</th><th>Chemin</th><th>Accès</th><th>Réponses</th></tr>
+<tr><td>POST</td><td>/api/auth/register</td><td>public</td><td>201, 400, 409</td></tr>
+<tr><td>POST</td><td>/api/auth/login</td><td>public</td><td>200, 400, 401, 429</td></tr>
+<tr><td>GET · PUT</td><td>/api/auth/me</td><td>connecté</td><td>200, 400, 401</td></tr>
+<tr><td>PUT</td><td>/api/auth/password</td><td>connecté</td><td>204, 400, 401</td></tr>
+<tr><td>GET · POST</td><td>/api/shops</td><td>public · admin</td><td>200 · 201, 400, 401, 403</td></tr>
+<tr><td>GET · PUT · DELETE</td><td>/api/shops/{id}</td><td>public · admin · admin</td><td>200/204, 400, 401, 403, 404, 409</td></tr>
+<tr><td>GET · POST</td><td>/api/products</td><td>public · admin</td><td>200 · 201, 400, 401, 403</td></tr>
+<tr><td>GET · PUT · DELETE</td><td>/api/products/{id}</td><td>public · admin · admin</td><td>200/204, 400, 401, 403, 404</td></tr>
+<tr><td>GET · POST</td><td>/api/orders</td><td>connecté</td><td>200 · 201, 400, 401</td></tr>
+<tr><td>GET · DELETE</td><td>/api/orders/{id}</td><td>connecté · admin</td><td>200/204, 401, 403, 404</td></tr>
+<tr><td>PATCH</td><td>/api/orders/{id}/status</td><td>connecté</td><td>200, 400, 401, 403, 404, 409</td></tr>
+<tr><td>GET</td><td>/api/health</td><td>public</td><td>200</td></tr></table>
+</body></html>

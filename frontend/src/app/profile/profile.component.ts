@@ -20,6 +20,7 @@ export class ProfileComponent {
   passwordOk = false;
 
   constructor(public auth: AuthService, public favorites: FavoriteService, private history: OrdersHistoryService, private toast: ToastService) {
+    this.history.load();
     const u = this.user();
     if (u) { this.prenom = u.prenom; this.nom = u.nom; this.age = u.age ?? null; this.telephone = u.telephone ? String(u.telephone) : ''; }
   }
@@ -29,12 +30,12 @@ export class ProfileComponent {
     return u ? `${u.prenom.charAt(0)}${u.nom.charAt(0)}`.toUpperCase() : '';
   }
 
-  saveProfile(): void {
-    this.auth.updateProfile({
+  async saveProfile(): Promise<void> {
+    const result = await this.auth.updateProfile({
       prenom: this.prenom.trim(), nom: this.nom.trim(), age: this.age,
       telephone: this.telephone ? Number(this.telephone) : null
     });
-    this.toast.show('Profil mis à jour');
+    this.toast.show(result.message, result.success ? 'success' : 'error');
   }
 
   async changePassword(): Promise<void> {

@@ -78,7 +78,7 @@
           </div>
         </ng-container>
 
-        <button type="submit" class="btn btn-brand btn-block" [disabled]="f.invalid">Confirmer la commande ({{ orderService.total() | dt }})</button>
+        <button type="submit" class="btn btn-brand btn-block" [disabled]="f.invalid || busy">Confirmer la commande ({{ orderService.total() | dt }})</button>
       </form>
 
       <aside class="card recap">

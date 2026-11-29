@@ -3,6 +3,8 @@ import { Router } from '@angular/router';
 import { ArticlePanier, OrderService } from '../order.service';
 import { OrdersHistoryService } from '../orders-history.service';
 import { AuthService } from '../auth.service';
+import { ToastService } from '../toast.service';
+import { apiMessage } from '../api/api-error';
 
 interface Confirmation {
   numero: string;
@@ -19,6 +21,7 @@ interface Confirmation {
 })
 export class PaiementComponent {
   confirmation = signal<Confirmation | null>(null);
+  busy = false;
   mode: 'livraison' | 'carte' = 'livraison';
   nom = '';
   adresse = '';
@@ -29,7 +32,7 @@ export class PaiementComponent {
   expiration = '';
   cvv = '';
 
-  constructor(public orderService: OrderService, private router: Router, private history: OrdersHistoryService, private auth: AuthService) {
+  constructor(public orderService: OrderService, private router: Router, private history: OrdersHistoryService, private auth: AuthService, private toast: ToastService) {
     if (!this.orderService.panier().length) {
       this.router.navigate(['/panier']);
       return;
@@ -44,25 +47,26 @@ export class PaiementComponent {
 
   valider(): void {
     const articles = this.orderService.panier();
-    if (!articles.length) return;
-    const user = this.auth.currentUser();
-    const numero = 'CMD-' + Date.now().toString(36).toUpperCase();
-    const total = this.orderService.total();
+    if (!articles.length || this.busy) return;
+    this.busy = true;
     const adresse = `${this.adresse.trim()}, ${this.ville.trim()}`;
 
+    // Le serveur recalcule les prix à partir du catalogue : on n'envoie que produit, taille et quantité.
     this.history.add({
-      id: numero,
-      date: new Date().toISOString(),
-      articles: [...articles],
-      total,
-      statut: 'Confirmée',
-      client: user ? `${user.prenom} ${user.nom}` : this.nom,
-      userEmail: user?.email,
+      articles: articles.map(a => ({ productId: a.product.id, taille: a.taille, qte: a.qte })),
       livraison: { nom: this.nom.trim(), adresse: this.adresse.trim(), ville: this.ville.trim(), telephone: this.telephone.trim() },
       mode: this.mode
+    }).subscribe({
+      next: order => {
+        this.confirmation.set({ numero: order.id, articles: order.articles, total: order.total, adresse, mode: this.mode });
+        this.orderService.vider();
+        this.busy = false;
+        window.scrollTo({ top: 0 });
+      },
+      error: e => {
+        this.busy = false;
+        this.toast.show(apiMessage(e, 'La commande n\'a pas pu être enregistrée.'), 'error', 5000);
+      }
     });
-    this.confirmation.set({ numero, articles: [...articles], total, adresse, mode: this.mode });
-    this.orderService.vider();
-    window.scrollTo({ top: 0 });
   }
 }

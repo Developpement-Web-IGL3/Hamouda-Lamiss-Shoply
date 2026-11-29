@@ -1,0 +1,42 @@
+erDiagram
+  USERS ||--o{ ORDERS : passe
+  SHOPS ||--o{ PRODUCTS : contient
+  PRODUCTS }o..o{ ORDERS : "copie figée dans articles"
+  USERS {
+    int id PK
+    text email UK
+    text nom
+    text prenom
+    int age
+    int telephone
+    text role "admin | client"
+    text password_hash "scrypt + sel"
+  }
+  SHOPS {
+    int id PK
+    text nom
+    text description
+    text categorie
+    text image
+    text ville
+    int actif
+  }
+  PRODUCTS {
+    int id PK
+    text name
+    text description
+    text category
+    real price
+    text image
+    json sizes
+    int shop_id FK
+  }
+  ORDERS {
+    text id PK "CMD-..."
+    int user_id FK
+    text statut
+    real total
+    json articles "produit + taille + qte"
+    json livraison
+    text mode
+  }

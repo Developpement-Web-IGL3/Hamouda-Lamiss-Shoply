@@ -1,0 +1,16 @@
+{
+  "name": "shoply-api",
+  "version": "1.0.0",
+  "description": "API REST de Shoply (Node.js, SQLite, JWT, OpenAPI/Swagger UI)",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --no-warnings test/*.test.js"
+  },
+  "dependencies": {
+    "swagger-ui-dist": "^5.17.14"
+  }
+}

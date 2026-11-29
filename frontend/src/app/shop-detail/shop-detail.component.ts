@@ -10,6 +10,7 @@ export class ShopDetailComponent {
   /** Réagit au changement d'URL (/shops/1 → /shops/2) sans recréer la page. */
   private readonly id = toSignal(this.route.paramMap.pipe(map(p => Number(p.get('id')))), { initialValue: NaN });
 
+  readonly loaded = this.shops.loaded;
   readonly shop = computed(() => {
     const shop = this.shops.getById(this.id());
     return shop && shop.actif ? shop : undefined;

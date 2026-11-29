@@ -1,0 +1,18 @@
+<form class="card form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <h2>{{ product ? 'Modifier' : 'Ajouter' }} un produit</h2>
+  <div class="field">
+    <label for="pname">Nom</label>
+    <input id="pname" formControlName="name">
+    <small class="hint" *ngIf="form.controls.name.touched && form.controls.name.invalid">Saisissez un nom de 2 à 80 caractères.</small>
+  </div>
+  <div class="field"><label for="pdesc">Description</label><input id="pdesc" formControlName="description"></div>
+  <div class="field-row">
+    <div class="field"><label for="pcat">Catégorie</label><input id="pcat" formControlName="category" list="product-categories"><datalist id="product-categories"><option *ngFor="let c of categories" [value]="c"></option></datalist></div>
+    <div class="field"><label for="pprice">Prix (DT)</label><input id="pprice" type="number" min="0.01" step="0.01" formControlName="price"><small class="hint" *ngIf="form.controls.price.touched && form.controls.price.invalid">Le prix doit être supérieur à zéro.</small></div>
+  </div>
+  <div class="field"><label for="psizes">Tailles</label><input id="psizes" formControlName="sizesText" placeholder="S, M, L"><span class="hint">Séparées par des virgules. Vide = « Unique ».</span></div>
+  <div class="field"><label for="pshop">Boutique</label><select id="pshop" formControlName="shopId"><option *ngFor="let s of shops" [ngValue]="s.id">{{ s.nom }}</option></select></div>
+  <div class="field"><label for="pimage">Image (URL)</label><input id="pimage" formControlName="image"><small class="hint" *ngIf="form.controls.image.touched && form.controls.image.hasError('imageUrl')">Entrez une URL HTTP(S) valide ou un chemin /assets/.</small></div>
+  <img class="preview" *ngIf="form.value.image" [src]="form.value.image!" alt="Aperçu de l'image">
+  <div class="btns"><button type="submit" class="btn">Enregistrer</button><button type="button" class="btn btn-outline" (click)="cancel.emit()">Annuler</button></div>
+</form>

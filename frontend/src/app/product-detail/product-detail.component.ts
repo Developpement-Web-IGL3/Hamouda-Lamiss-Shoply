@@ -14,6 +14,7 @@ export class ProductDetailComponent {
   quantity = 1;
 
   private readonly id = toSignal(this.route.paramMap.pipe(map(p => Number(p.get('id')))), { initialValue: NaN });
+  readonly loaded = this.products.loaded;
   readonly product = computed(() => this.products.getById(this.id()));
   readonly shop = computed(() => { const p = this.product(); return p?.shopId != null ? this.shops.getById(p.shopId) : undefined; });
   readonly related = computed(() => { const p = this.product(); return p ? this.products.getRelated(p) : []; });

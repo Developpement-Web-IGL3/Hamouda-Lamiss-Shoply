@@ -1,10 +1,39 @@
-
+# Lancement complet :  docker compose up --build
+#   Application  → http://localhost:4200
+#   Swagger UI   → http://localhost:5000/swagger
 services:
-  frontend:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: shoply-frontend
-    ports:
-      - "4200:80"
+  api:
+    build: ./backend
+    container_name: shoply-api
     restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DB_PATH: /data/shoply.db
+      JWT_SECRET: ${JWT_SECRET:-}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4200}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@shoply.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+    ports:
+      - "${API_PORT:-5000}:5000"
+    volumes:
+      - api-data:/data        # la base SQLite survit aux redémarrages
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  frontend:
+    build: ./frontend
+    container_name: shoply-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  api-data:

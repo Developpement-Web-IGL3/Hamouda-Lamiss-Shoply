@@ -1,0 +1,17 @@
+sequenceDiagram
+  actor C as Client
+  participant P as PaiementComponent
+  participant H as OrdersHistoryService
+  participant I as Intercepteurs
+  participant API as API /api/orders
+  participant DB as SQLite
+  C->>P: Confirme la commande
+  P->>H: add(articles, livraison)
+  H->>I: POST /api/orders
+  I->>API: + Authorization: Bearer jeton
+  API->>API: Vérifie le jeton et le rôle
+  API->>DB: Lit les prix et les tailles des produits
+  API->>DB: INSERT commande (total recalculé)
+  API-->>H: 201 + commande
+  H-->>P: Signal orders mis à jour
+  P-->>C: Écran de confirmation

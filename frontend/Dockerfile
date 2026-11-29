@@ -1,24 +1,14 @@
-
-# Etape 1 : Build Angular
-FROM node:20-alpine AS build
-
+# ---------- Étape 1 : compilation Angular (Node) ----------
+FROM node:22-alpine AS build
 WORKDIR /app
-
 COPY package*.json ./
-
-RUN npm install
-
+RUN npm install --no-audit --no-fund
 COPY . .
+RUN npx ng build --configuration production
 
-RUN npm run build
-
-# Etape 2 : Serveur Nginx
-FROM nginx:alpine
-
+# ---------- Étape 2 : service statique (Nginx) ----------
+FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-COPY --from=build /app/dist/e-commerce/ /usr/share/nginx/html/
-
+COPY --from=build /app/dist/shoply /usr/share/nginx/html
 EXPOSE 80
-
-CMD ["nginx", "-g", "daemon off;"]
+HEALTHCHECK --interval=15s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1/ >/dev/null || exit 1

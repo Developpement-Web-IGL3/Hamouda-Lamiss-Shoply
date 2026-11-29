@@ -6,8 +6,7 @@ import { ToastService } from '../toast.service';
 import { Iproduct } from '../product.model';
 import { Shop } from '../shop.model';
 import { ProductPayload } from '../product-editor/product-editor.component';
-import { ProductApiService } from '../api/product-api.service';
-import { ShopApiService } from '../api/shop-api.service';
+import { apiMessage } from '../api/api-error';
 
 type Tab = 'dashboard' | 'orders' | 'products' | 'shops';
 
@@ -40,8 +39,10 @@ export class AdminComponent {
 
   constructor(
     public products: ProductService, public shops: ShopService, public history: OrdersHistoryService,
-    private toast: ToastService, private productApi: ProductApiService, private shopApi: ShopApiService
-  ) {}
+    private toast: ToastService
+  ) {
+    this.history.load();
+  }
 
   private firstShopId(): number { return this.shops?.all()[0]?.id ?? 1; }
   shopName(id?: number): string { return (id != null ? this.shops.getById(id)?.nom : undefined) ?? '—'; }
@@ -49,21 +50,12 @@ export class AdminComponent {
 
   // ----- Produits -----
   saveProduct(data: ProductPayload): void {
-    if (this.editingProduct) {
-      const updated = { ...this.editingProduct, ...data };
-      this.productApi.update(updated.id, updated).subscribe({
-        next: () => this.toast.show('Produit modifié sur le serveur'),
-        error: () => this.toast.show('API indisponible : modification conservée localement', 'info')
-      });
-      this.products.update(updated);
-    } else {
-      this.productApi.create(data).subscribe({
-        next: () => this.toast.show('Produit ajouté sur le serveur'),
-        error: () => this.toast.show('API indisponible : produit ajouté en mode local', 'info')
-      });
-      this.products.add(data);
-    }
-    this.resetProduct();
+    const editing = this.editingProduct;
+    const request = editing ? this.products.update({ ...editing, ...data }) : this.products.add(data);
+    request.subscribe({
+      next: () => { this.toast.show(editing ? 'Produit modifié' : 'Produit ajouté'); this.resetProduct(); },
+      error: e => this.toast.show(apiMessage(e, 'Enregistrement du produit impossible.'), 'error')
+    });
   }
 
   editProduct(p: Iproduct): void {
@@ -75,10 +67,13 @@ export class AdminComponent {
 
   deleteProduct(p: Iproduct): void {
     if (!confirm(`Supprimer « ${p.name} » ? Il sera aussi retiré des paniers et des favoris.`)) return;
-    this.productApi.delete(p.id).subscribe({ error: () => this.toast.show('API indisponible : suppression locale uniquement', 'info') });
-    this.products.delete(p.id);
-    if (this.editingProduct?.id === p.id) this.resetProduct();
-    this.toast.show('Produit supprimé', 'info');
+    this.products.delete(p.id).subscribe({
+      next: () => {
+        if (this.editingProduct?.id === p.id) this.resetProduct();
+        this.toast.show('Produit supprimé', 'info');
+      },
+      error: e => this.toast.show(apiMessage(e, 'Suppression impossible.'), 'error')
+    });
   }
 
   resetProduct(): void {
@@ -91,17 +86,14 @@ export class AdminComponent {
   saveShop(): void {
     const f = this.shopForm;
     if (!f.nom?.trim() || !f.image?.trim()) { this.toast.show('Le nom et l\'image sont obligatoires.', 'error'); return; }
-    if (this.editingShop) {
-      this.shops.update({ ...this.editingShop, ...f } as Shop);
-      this.shopApi.update(this.editingShop.id, { ...this.editingShop, ...f }).subscribe({ error: () => this.toast.show('API boutiques indisponible : modification locale', 'info') });
-      this.toast.show('Boutique modifiée');
-    } else {
-      const data = { ...emptyShop(), ...f } as Omit<Shop, 'id'>;
-      this.shops.add(data);
-      this.shopApi.create(data).subscribe({ error: () => this.toast.show('API boutiques indisponible : ajout local', 'info') });
-      this.toast.show('Boutique ajoutée');
-    }
-    this.resetShop();
+    const editing = this.editingShop;
+    const request = editing
+      ? this.shops.update({ ...editing, ...f } as Shop)
+      : this.shops.add({ ...emptyShop(), ...f } as Omit<Shop, 'id'>);
+    request.subscribe({
+      next: () => { this.toast.show(editing ? 'Boutique modifiée' : 'Boutique ajoutée'); this.resetShop(); },
+      error: e => this.toast.show(apiMessage(e, 'Enregistrement de la boutique impossible.'), 'error')
+    });
   }
 
   editShop(s: Shop): void {
@@ -111,8 +103,10 @@ export class AdminComponent {
   }
 
   toggleShop(s: Shop): void {
-    this.shops.setActive(s.id, !s.actif);
-    this.toast.show(s.actif ? `${s.nom} désactivée : ses produits sont masqués` : `${s.nom} réactivée`, 'info');
+    this.shops.setActive(s.id, !s.actif).subscribe({
+      next: saved => this.toast.show(saved.actif ? `${saved.nom} réactivée` : `${saved.nom} désactivée : ses produits sont masqués`, 'info'),
+      error: e => this.toast.show(apiMessage(e), 'error')
+    });
   }
 
   deleteShop(s: Shop): void {
@@ -122,17 +116,22 @@ export class AdminComponent {
       return;
     }
     if (!confirm(`Supprimer la boutique « ${s.nom} » ?`)) return;
-    this.shopApi.delete(s.id).subscribe({ error: () => this.toast.show('API boutiques indisponible : suppression locale', 'info') });
-    this.shops.delete(s.id);
-    if (this.editingShop?.id === s.id) this.resetShop();
-    this.toast.show('Boutique supprimée', 'info');
+    this.shops.delete(s.id).subscribe({
+      next: () => {
+        if (this.editingShop?.id === s.id) this.resetShop();
+        this.toast.show('Boutique supprimée', 'info');
+      },
+      error: e => this.toast.show(apiMessage(e, 'Suppression impossible.'), 'error')
+    });
   }
 
   resetShop(): void { this.editingShop = null; this.shopForm = emptyShop(); }
 
   // ----- Commandes -----
   setStatus(id: string, statut: string): void {
-    this.history.updateStatus(id, statut);
-    this.toast.show(`Commande ${id} : ${statut}`, 'info');
+    this.history.updateStatus(id, statut).subscribe({
+      next: () => this.toast.show(`Commande ${id} : ${statut}`, 'info'),
+      error: e => { this.toast.show(apiMessage(e, 'Changement de statut impossible.'), 'error'); this.history.load(); }
+    });
   }
 }
