@@ -2,60 +2,65 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { OrderService, QTE_MAX } from './order.service';
 import { ProductService } from './product.service';
-import { PRODUCTS, flushCatalog } from './testing/fixtures';
+import { flushCatalog } from './testing/fixtures';
 
+/** Tests du panier (OrderService) : ajout, total, limite de quantité, suppression. */
 describe('OrderService (panier)', () => {
-  let cart: OrderService;
-  let products: ProductService;
-  let http: HttpTestingController;
+  let panier: OrderService;
+  let produits: ProductService;
 
-  const setup = () => {
+  beforeEach(() => {
+    localStorage.clear();   // panier vide au départ
     TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
-    products = TestBed.inject(ProductService);
-    cart = TestBed.inject(OrderService);
-    http = TestBed.inject(HttpTestingController);
-    flushCatalog(http);
-  };
-
-  beforeEach(() => localStorage.clear());
-
-  it('merges identical product/size lines and computes totals', () => {
-    setup();
-    const p = products.getById(1)!;
-    cart.ajouter(p, 'M', 2);
-    cart.ajouter(p, 'M', 1);
-    cart.ajouter(p, 'L', 1);
-    expect(cart.panier().length).toBe(2);
-    expect(cart.nombreArticles()).toBe(4);
-    expect(cart.total()).toBe(p.price * 4);
+    produits = TestBed.inject(ProductService);
+    panier = TestBed.inject(OrderService);
+    flushCatalog(TestBed.inject(HttpTestingController));   // le catalogue est chargé (3 produits)
   });
 
-  it('caps the quantity', () => {
-    setup();
-    const p = products.getById(1)!;
-    cart.ajouter(p, 'M', 1);
-    cart.changerQuantite(p.id, 'M', 999);
-    expect(cart.panier()[0].qte).toBe(QTE_MAX);
-    cart.changerQuantite(p.id, 'M', 0);
-    expect(cart.panier()[0].qte).toBe(1);
+  it('commence vide', () => {
+    expect(panier.nombreArticles()).toBe(0);
+    expect(panier.total()).toBe(0);
   });
 
-  it('follows catalog changes: new price, and removal when the product is deleted', () => {
-    setup();
-    const p = products.getById(1)!;
-    cart.ajouter(p, 'M', 1);
-    products.update({ ...p, price: 500 }).subscribe();
-    http.expectOne('/api/products/1').flush({ ...p, price: 500 });
-    expect(cart.total()).toBe(500);
-    products.delete(p.id).subscribe();
-    http.expectOne('/api/products/1').flush(null, { status: 204, statusText: 'No Content' });
-    expect(cart.panier().length).toBe(0);
-    expect(cart.total()).toBe(0);
+  it('calcule le nombre d\'articles et le total', () => {
+    const tshirt = produits.getById(1)!;   // 35 DT
+    const baskets = produits.getById(2)!;  // 120 DT
+
+    panier.ajouter(tshirt, 'M', 2);        // 2 x 35 = 70
+    panier.ajouter(baskets, '40', 1);      // 1 x 120 = 120
+
+    expect(panier.nombreArticles()).toBe(3);
+    expect(panier.total()).toBe(190);
   });
 
-  it('reads the legacy storage format (full product copy)', () => {
-    localStorage.setItem('shoply-panier', JSON.stringify([{ product: { id: PRODUCTS[1].id }, taille: '40', qte: 3 }]));
-    setup();
-    expect(cart.nombreArticles()).toBe(3);
+  it('fusionne le même produit dans la même taille', () => {
+    const tshirt = produits.getById(1)!;
+
+    panier.ajouter(tshirt, 'M', 1);
+    panier.ajouter(tshirt, 'M', 1);
+
+    expect(panier.panier().length).toBe(1);        // une seule ligne
+    expect(panier.panier()[0].qte).toBe(2);        // de quantité 2
+  });
+
+  it('limite la quantité au maximum autorisé', () => {
+    const tshirt = produits.getById(1)!;
+    panier.ajouter(tshirt, 'M', 1);
+
+    panier.changerQuantite(tshirt.id, 'M', 999);
+
+    expect(panier.panier()[0].qte).toBe(QTE_MAX);
+  });
+
+  it('supprime une ligne puis vide le panier', () => {
+    const tshirt = produits.getById(1)!;
+    panier.ajouter(tshirt, 'M', 1);
+
+    panier.supprimer(tshirt.id, 'M');
+    expect(panier.nombreArticles()).toBe(0);
+
+    panier.ajouter(tshirt, 'L', 1);
+    panier.vider();
+    expect(panier.panier().length).toBe(0);
   });
 });

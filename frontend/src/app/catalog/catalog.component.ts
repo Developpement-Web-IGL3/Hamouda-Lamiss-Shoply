@@ -13,47 +13,57 @@ type SortKey = 'default' | 'price-asc' | 'price-desc' | 'name';
   styleUrls: ['./catalog.component.css']
 })
 export class CatalogComponent {
-  readonly query = signal('');
-  readonly category = signal('');
-  readonly shopId = signal<number | null>(null);
-  readonly sort = signal<SortKey>('default');
+  // 1) ÉTAT : ce que l'utilisateur choisit (signals modifiables)
+  readonly query = signal('');                    // texte recherché
+  readonly category = signal('');                 // catégorie ('' = toutes)
+  readonly shopId = signal<number | null>(null);  // boutique (null = toutes)
+  readonly sort = signal<SortKey>('default');     // ordre de tri
 
+  // 2) DONNÉES : lues depuis les services (eux aussi des signals)
   readonly shops = this.shopService.active;
 
-  readonly categories = computed(() => {
-    const catalog = this.productService.catalog();
-    return this.productService.categories().map(name => ({ name, count: catalog.filter(p => p.category === name).length }));
-  });
+  // Catégories avec leur nombre de produits, pour les boutons de filtre
+  readonly categories = computed(() =>
+    this.productService.categories().map(name => ({
+      name,
+      count: this.productService.catalog().filter(p => p.category === name).length
+    }))
+  );
 
+  // 3) RÉSULTAT : se recalcule tout seul dès qu'un signal ci-dessus change
   readonly filtered = computed<Iproduct[]>(() => {
-    const q = this.query().trim().toLowerCase();
-    const cat = this.category();
-    const shop = this.shopId();
-    let list = this.productService.catalog().filter(p =>
-      (!cat || p.category === cat) &&
-      (shop === null || p.shopId === shop) &&
-      (!q || `${p.name} ${p.description} ${p.category}`.toLowerCase().includes(q)));
+    const texte = this.query().trim().toLowerCase();
 
-    switch (this.sort()) {
-      case 'price-asc': list = [...list].sort((a, b) => a.price - b.price); break;
-      case 'price-desc': list = [...list].sort((a, b) => b.price - a.price); break;
-      case 'name': list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'fr')); break;
-    }
-    return list;
+    // a) filtrer
+    const produits = this.productService.catalog().filter(p => {
+      const bonneCategorie = !this.category() || p.category === this.category();
+      const bonneBoutique = this.shopId() === null || p.shopId === this.shopId();
+      const bonTexte = !texte || `${p.name} ${p.description}`.toLowerCase().includes(texte);
+      return bonneCategorie && bonneBoutique && bonTexte;
+    });
+
+    // b) trier (sur une copie, pour ne pas toucher au catalogue)
+    const copie = [...produits];
+    if (this.sort() === 'price-asc') copie.sort((a, b) => a.price - b.price);
+    if (this.sort() === 'price-desc') copie.sort((a, b) => b.price - a.price);
+    if (this.sort() === 'name') copie.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    return copie;
   });
 
+  // Vrai si au moins un filtre est actif (affiche le bouton « Réinitialiser »)
   readonly hasFilters = computed(() => !!(this.query() || this.category() || this.shopId() !== null));
 
   constructor(private productService: ProductService, private shopService: ShopService, route: ActivatedRoute) {
-    // Les liens de l'accueil / des boutiques pré-filtrent le catalogue via l'URL (?category=…&shop=…&q=…).
+    // Un lien comme /catalog?category=Chaussures&shop=2 ouvre le catalogue déjà filtré
     route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       this.category.set(params.get('category') ?? '');
       this.query.set(params.get('q') ?? '');
-      const shop = params.get('shop');
-      this.shopId.set(shop !== null && shop !== '' && !isNaN(Number(shop)) ? Number(shop) : null);
+      const shop = Number(params.get('shop'));
+      this.shopId.set(shop > 0 ? shop : null);
     });
   }
 
+  // Optimisation de *ngFor : ne redessine que les cartes modifiées
   trackById(_: number, p: Iproduct): number { return p.id; }
 
   onShop(value: string): void { this.shopId.set(value === '' ? null : Number(value)); }

@@ -1,20 +1,18 @@
-# API Shoply : Node.js 22 (SQLite intégré via node:sqlite, aucune compilation native)
-FROM node:22-alpine
+# ---- Étape 1 : compilation avec Maven + JDK 17 ----
+FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
-ENV NODE_ENV=production
-
-COPY package*.json ./
-RUN npm install --omit=dev --no-audit --no-fund
-
+COPY pom.xml .
+RUN mvn -q -B dependency:go-offline
 COPY src ./src
+RUN mvn -q -B package -DskipTests
 
-# Dossier de la base SQLite (monté sur un volume nommé par docker-compose)
-RUN mkdir -p /data && chown -R node:node /data /app
-USER node
-
-ENV PORT=5000 DB_PATH=/data/shoply.db
+# ---- Étape 2 : exécution avec un JRE léger ----
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+COPY --from=build /app/target/shoply-api.jar app.jar
+RUN mkdir -p /data && chown -R 100:101 /data
+USER 100:101
+ENV PORT=5000 DB_PATH=/data/shoply
+VOLUME ["/data"]
 EXPOSE 5000
-HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
-  CMD wget -qO- http://127.0.0.1:5000/api/health >/dev/null || exit 1
-
-CMD ["node", "--no-warnings", "src/server.js"]
+ENTRYPOINT ["java", "-jar", "app.jar"]
